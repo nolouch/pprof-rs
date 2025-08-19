@@ -85,6 +85,9 @@ required-features = ["flamegraph"]
 name = "criterion"
 required-features = ["flamegraph", "criterion"]
 
+[[example]]
+name = "stackdump"
+
 [[bench]]
 name = "collector"
 path = "benches/collector.rs"

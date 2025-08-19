@@ -40,6 +40,41 @@ FRAME: backtrace::backtrace::trace::h3e91a3123a3049a5 -> FRAME: pprof::profiler:
 - `protobuf-codec` enables the pprof protobuf report format through `protobuf` crate.
 - `frame-pointer` gets the backtrace through frame pointer. **only available for nightly**
 
+## Stack Dump (New Feature)
+
+`pprof-rs` now includes a Go-like stack dump feature for capturing all thread stacks:
+
+```rust
+// Simple usage - capture all threads
+let dump = pprof::dump_all_stacks()?;
+println!("Captured {} threads", dump.thread_count);
+
+// Advanced usage with filtering
+let worker_threads = pprof::dump_threads(|_id, name| name.contains("worker"))?;
+
+// Custom configuration
+let config = pprof::StackDumpConfig {
+    max_frames: 10,
+    include_current_thread: false,
+    ..Default::default()
+};
+let dump = pprof::StackDumper::with_config(config).dump()?;
+
+// Multiple output formats
+dump.write_to_file("stacks.txt")?;           // Human readable
+dump.write_go_format(&mut file)?;            // Go-like format
+dump.write_compact(&mut log_output)?;        // Compact for logging
+```
+
+Key features:
+- **Zero overhead** when not actively dumping
+- **Non-intrusive** - no application restructuring required  
+- **High performance** - efficient thread enumeration and stack capture
+- **Multiple output formats** - human-readable, Go-like, compact, and file output
+- **Configurable** - filter threads, limit stack depth, set timeouts
+
+See [STACKDUMP.md](STACKDUMP.md) for detailed documentation and examples.
+
 ## Flamegraph
 
 ```toml

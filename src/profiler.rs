@@ -302,17 +302,6 @@ impl Drop for ErrnoProtector {
     }
 }
 
-#[no_mangle]
-#[cfg_attr(
-    not(all(any(
-        target_arch = "x86_64",
-        target_arch = "aarch64",
-        target_arch = "riscv64",
-        target_arch = "loongarch64"
-    ))),
-    allow(unused_variables)
-)]
-#[allow(clippy::unnecessary_cast)]
 extern "C" fn perf_signal_handler(
     _signal: c_int,
     _siginfo: *mut libc::siginfo_t,
@@ -378,37 +367,24 @@ extern "C" fn perf_signal_handler(
                 }
             }
 
-            let mut bt: SmallVec<[<TraceImpl as Trace>::Frame; MAX_DEPTH]> =
-                SmallVec::with_capacity(MAX_DEPTH);
-            let mut index = 0;
+            let bt = crate::backtrace::capture_stack_frames(ucontext, MAX_DEPTH);
+
+            #[cfg(feature = "frame-pointer")]
+            {
+                // Check if any frame is blocklisted
+                let has_blocklisted = bt.iter().any(|frame| {
+                    let ip = crate::backtrace::Frame::ip(frame);
+                    profiler.is_blocklisted(ip)
+                });
+                if has_blocklisted {
+                    return;
+                }
+            }
 
             let sample_timestamp: SystemTime = SystemTime::now();
-            TraceImpl::trace(ucontext, |frame| {
-                #[cfg(feature = "frame-pointer")]
-                {
-                    let ip = crate::backtrace::Frame::ip(frame);
-                    if profiler.is_blocklisted(ip) {
-                        return false;
-                    }
-                }
-
-                if index < MAX_DEPTH {
-                    bt.push(frame.clone());
-                    index += 1;
-                    true
-                } else {
-                    false
-                }
-            });
-
-            let current_thread = unsafe { libc::pthread_self() };
-            let mut name = [0; MAX_THREAD_NAME];
-            let name_ptr = &mut name as *mut [libc::c_char] as *mut libc::c_char;
-
-            write_thread_name(current_thread, &mut name);
-
-            let name = unsafe { std::ffi::CStr::from_ptr(name_ptr) };
-            profiler.sample(bt, name.to_bytes(), current_thread as u64, sample_timestamp);
+            let thread_info = crate::backtrace::get_current_thread_info();
+            
+            profiler.sample(bt, &thread_info.thread_name_bytes, thread_info.thread_id, sample_timestamp);
         }
     }
 }

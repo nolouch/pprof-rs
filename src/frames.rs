@@ -66,9 +66,9 @@ impl UnresolvedFrames {
         thread_id: u64,
         sample_timestamp: SystemTime,
     ) -> Self {
-        let thread_name_length = tn.len();
+        let thread_name_length = tn.len().min(MAX_THREAD_NAME);
         let mut thread_name = [0; MAX_THREAD_NAME];
-        thread_name[0..thread_name_length].clone_from_slice(tn);
+        thread_name[0..thread_name_length].clone_from_slice(&tn[0..thread_name_length]);
 
         Self {
             frames,

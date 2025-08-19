@@ -62,6 +62,8 @@ mod frames;
 mod perfmap;
 mod profiler;
 mod report;
+mod signal_stack_capture;
+mod stackdump;
 mod timer;
 
 pub use self::addr_validate::validate;
@@ -70,6 +72,16 @@ pub use self::error::{Error, Result};
 pub use self::frames::{Frames, Symbol};
 pub use self::profiler::{ProfilerGuard, ProfilerGuardBuilder};
 pub use self::report::{Report, ReportBuilder, UnresolvedReport};
+pub use self::signal_stack_capture::{
+    initialize_signal_capture, signal_based_stack_capture, EnhancedStackCapture,
+    ThreadStackData, StackCaptureCoordinator,
+};
+pub use self::stackdump::{
+    dump_all_stacks, dump_stacks_with_config, dump_threads,
+    CaptureFailureStrategy, StackDump, StackDumpConfig, StackDumpStats, StackDumper, 
+    ThreadStackDump, ThreadState,
+};
+pub use self::backtrace::{ThreadInfo, StackFrameData};
 
 #[cfg(feature = "flamegraph")]
 pub use inferno::flamegraph;
@@ -96,3 +108,5 @@ pub mod protos {
 
 #[cfg(feature = "criterion")]
 pub mod criterion;
+
+
